@@ -1,8 +1,3 @@
-# %% [markdown]
-# # Step 1: load HARTH
-# Read all 22 HARTH CSVs, fix their quirks, split each subject into gap-free
-# segments and save one tidy Parquet table with the original label codes.
-
 # %%
 import sys
 from pathlib import Path
@@ -11,19 +6,14 @@ import numpy as np
 import pandas as pd
 import matplotlib
 
-# Outside VS Code's interactive window there is no screen to show plots on,
-# so use a backend that only writes image files.
 if "ipykernel" not in sys.modules:
     matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# config.py and common.py sit next to this file in src2/. Put this folder
-# first on the import path so those copies are used, not the ones in src/.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 from common import split_into_segments, print_segment_stats, first_long_run
 
-# The 8 columns every HARTH file should end up with, in this order.
 EXPECTED_COLS = ["timestamp"] + config.SENSOR_COLS + ["label"]
 
 TIMESTAMP_FACTOR = {"S006": 2.0}
@@ -64,11 +54,11 @@ def build_tidy_table(df: pd.DataFrame, subject: str, elapsed: np.ndarray) -> pd.
 
 
 def read_harth_file(path: Path) -> pd.DataFrame:
-    subject = path.stem  # e.g. "S006"
+    subject = path.stem
     df = pd.read_csv(path)
-    df = drop_extra_columns(df, path.name)                  # quirk 1
-    elapsed = timestamps_to_elapsed(df["timestamp"])        # quirk 2
-    elapsed = fix_timestamp_spacing(elapsed, subject)       # quirk 3
+    df = drop_extra_columns(df, path.name)
+    elapsed = timestamps_to_elapsed(df["timestamp"])
+    elapsed = fix_timestamp_spacing(elapsed, subject)
     return build_tidy_table(df, subject, elapsed)
 
 
@@ -88,13 +78,8 @@ for f in files:
 harth = pd.concat(parts, ignore_index=True)
 harth.insert(0, "dataset", "harth")
 
-# Keep only the target-format columns (CLAUDE.md section 4). `elapsed` was
-# only needed to find gaps; `t` (seconds from segment start) replaces it.
 harth = harth[["dataset", "subject", "segment", "t"] + config.SENSOR_COLS + ["label"]]
 
-
-# %% [markdown]
-# ## Sanity checks
 
 # %%
 print("\nShape:", harth.shape)
@@ -110,21 +95,13 @@ print("Label counts match:", counts.to_dict() == EXPECTED_LABEL_COUNTS)
 
 print_segment_stats(harth)
 
-# This line is only reached if the assert inside split_into_segments passed
-# for every subject, so it is safe to print "passed" here.
 print("\nSampling rate check: passed for all subjects (see per-file output above)")
 
-
-# %% [markdown]
-# ## Plot: 10 s of walking for S008 (normal) and S006 (fixed timestamps)
-# If the S006 fix is right, both subjects show a similar step rhythm
-# (roughly 2 steps per second).
 
 # %%
 config.PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
 for ax, subj in zip(axes, ["harth_S008", "harth_S006"]):
-    # first unbroken run of walking (label 1) that is at least 10 s long
     g = first_long_run(harth[harth["subject"] == subj], label=1, min_rows=500).iloc[:500]
     ax.plot(g["t"] - g["t"].iloc[0], g["thigh_x"], label="thigh_x")
     ax.plot(g["t"] - g["t"].iloc[0], g["back_x"], label="back_x", alpha=0.7)
@@ -137,9 +114,6 @@ fig.savefig(config.PLOTS_DIR / "01_harth_walking.png", dpi=120)
 if "ipykernel" in sys.modules:
     plt.show()
 
-
-# %% [markdown]
-# ## Save
 
 # %%
 config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
