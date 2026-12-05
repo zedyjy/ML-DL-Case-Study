@@ -1,4 +1,6 @@
 # %%
+# Step 2: load HAR70+ (18 adults aged 70-95, same sensors as HARTH) into the same table.
+# Output: processed/har70plus.parquet (test set only: never used for training or scaling)
 import sys
 from pathlib import Path
 
@@ -14,8 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 from common import split_into_segments, print_segment_stats, first_long_run
 
+# Problem 1: the 8 columns every file must have, in this order.
 EXPECTED_COLS = ["timestamp"] + config.SENSOR_COLS + ["label"]
 
+# Sanity checks: numbers from the raw CSV files (all 18 files together).
 EXPECTED_ROWS = 2_259_597
 EXPECTED_LABEL_COUNTS = {
     1: 1_079_312, 3: 66_058, 4: 4_560, 5: 4_978,
@@ -24,18 +28,23 @@ EXPECTED_LABEL_COUNTS = {
 
 
 # %%
+# ---- Problem 1: the header has to be checked, not repaired ------------------
 def check_columns(df: pd.DataFrame, file_name: str) -> pd.DataFrame:
+    # Stops if a file does not have exactly the 8 expected columns (safer than guessing).
     if list(df.columns) != EXPECTED_COLS:
         raise ValueError(f"{file_name}: unexpected columns {list(df.columns)}")
     return df
 
 
+# ---- Problem 2: real dates, and the time steps wobble (19/20/21 ms) ---------
 def timestamps_to_elapsed(timestamps: pd.Series) -> np.ndarray:
+    # Timestamp text -> seconds since the first row of the file (the date itself is ignored).
     ts = pd.to_datetime(timestamps, format="ISO8601")
     return (ts - ts.iloc[0]).dt.total_seconds().to_numpy()
 
 
 def check_timestamp_jitter(elapsed: np.ndarray, file_name: str) -> None:
+    # Shares of 19/20/21 ms steps (gaps left out); stops if the mean step is not 20 ms.
     step_ms = np.round(np.diff(elapsed) * 1000)
     normal = step_ms[step_ms <= config.GAP_THRESHOLD_S * 1000]
     share_19 = np.mean(normal == 19) * 100
@@ -48,7 +57,9 @@ def check_timestamp_jitter(elapsed: np.ndarray, file_name: str) -> None:
         raise ValueError(f"{file_name}: mean step {mean_step:.3f} ms is not 20 ms")
 
 
+# ---- Output: one tidy table per file ----------------------------------------
 def build_tidy_table(df: pd.DataFrame, subject: str, elapsed: np.ndarray) -> pd.DataFrame:
+    # subject + elapsed + label + 6 sensor columns, with small data types (int16, float32).
     out = pd.DataFrame({
         "subject": "har70_" + subject,
         "elapsed": elapsed,
@@ -60,6 +71,7 @@ def build_tidy_table(df: pd.DataFrame, subject: str, elapsed: np.ndarray) -> pd.
 
 
 def read_har70_file(path: Path) -> pd.DataFrame:
+    # Problems 1-2 for one CSV file -> tidy table (gaps are handled afterwards in common.py).
     subject = path.stem
     df = pd.read_csv(path)
     df = check_columns(df, path.name)
@@ -69,6 +81,7 @@ def read_har70_file(path: Path) -> pd.DataFrame:
 
 
 # %%
+# ---- Problem 3: holes in time -> gap-free segments (common.py) --------------
 files = sorted(config.HAR70_DIR.glob("5*.csv"))
 print(f"Found {len(files)} HAR70+ files")
 
@@ -83,10 +96,12 @@ for f in files:
 
 har70 = pd.concat(parts, ignore_index=True)
 har70.insert(0, "dataset", "har70plus")
+# Final column order, same as harth.parquet; this also drops the helper column elapsed.
 har70 = har70[["dataset", "subject", "segment", "t"] + config.SENSOR_COLS + ["label"]]
 
 
 # %%
+# ---- Sanity checks: rows, label counts, segments ----------------------------
 print("\nShape:", har70.shape)
 print(f"Row count matches ({EXPECTED_ROWS:,}):", len(har70) == EXPECTED_ROWS)
 print("\nDtypes:\n", har70.dtypes.to_string())
@@ -104,13 +119,16 @@ print("\nSampling rate check: passed for all subjects (see per-file output above
 
 
 # %%
+# ---- Orientation check: gravity on -x while standing, as in HARTH -----------
 print("\nMean acceleration while standing, per subject (expect back_x and thigh_x near -1):")
 standing = har70[har70["label"] == 6].groupby("subject")[config.SENSOR_COLS].mean()
 print(standing.round(2).to_string())
 
 
 # %%
+# ---- Plot: 10 s of walking, younger (HARTH S008) vs older (HAR70+ 501) ------
 config.PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+# Needs step 1's output; only S008 is read.
 harth = pd.read_parquet(config.PROCESSED_DIR / "harth.parquet",
                         filters=[("subject", "==", "harth_S008")])
 
@@ -130,6 +148,7 @@ if "ipykernel" in sys.modules:
 
 
 # %%
+# ---- Save -------------------------------------------------------------------
 config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 out_path = config.PROCESSED_DIR / "har70plus.parquet"
 har70.to_parquet(out_path, index=False)
