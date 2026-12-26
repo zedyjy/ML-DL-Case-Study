@@ -5,7 +5,8 @@
 # How it reads one window (128 time steps x 6 sensor values):
 #   1. The LSTM walks through the 128 steps in order. At each step it updates a memory of
 #      64 numbers (the hidden state) from the new sensor values and what it remembered.
-#   2. After the last step that memory summarises the whole 2.56 s window.
+#   2. The memories are turned into one summary of the 2.56 s window (cfg.POOLING):
+#      "last" = the memory after the final step, "mean" = the average over all 128 steps.
 #   3. A linear layer turns those 64 numbers into 7 scores, one per class ("logits").
 #      The highest score is the prediction; softmax would turn them into probabilities,
 #      but CrossEntropyLoss does that internally, so the model returns raw scores.
@@ -18,8 +19,13 @@ import config
 
 class LSTMClassifier(nn.Module):
     def __init__(self, n_channels=cfg.N_CHANNELS, hidden_size=cfg.HIDDEN_SIZE,
-                 num_layers=cfg.NUM_LAYERS, dropout=cfg.DROPOUT, n_classes=len(config.CLASSES)):
+                 num_layers=cfg.NUM_LAYERS, dropout=cfg.DROPOUT, n_classes=len(config.CLASSES),
+                 pooling=None):
         super().__init__()
+        # Read cfg.POOLING when the model is built (not at import), so a run's setting applies.
+        self.pooling = pooling or cfg.POOLING
+        if self.pooling not in ("last", "mean"):
+            raise ValueError(f"pooling must be 'last' or 'mean', got {self.pooling!r}")
         # batch_first=True: input is (batch, time, channels) = (N, 128, 6), the layout
         # model_inputs gives for "lstm". dropout= acts between the two stacked layers.
         self.lstm = nn.LSTM(n_channels, hidden_size, num_layers=num_layers,
@@ -30,8 +36,11 @@ class LSTMClassifier(nn.Module):
 
     def forward(self, x):                   # x: (batch, 128, 6)
         out, _ = self.lstm(x)               # out: (batch, 128, hidden) - memory after every step
-        last = out[:, -1, :]                # memory after the final step: (batch, hidden)
-        return self.head(self.dropout(last))   # (batch, 7) class scores
+        if self.pooling == "last":
+            summary = out[:, -1, :]         # memory after the final step: (batch, hidden)
+        else:
+            summary = out.mean(dim=1)       # average memory over all 128 steps: (batch, hidden)
+        return self.head(self.dropout(summary))   # (batch, 7) class scores
 
 
 def count_parameters(model: nn.Module) -> int:

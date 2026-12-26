@@ -44,6 +44,12 @@ N_CHANNELS = 6          # back_x, back_y, back_z, thigh_x, thigh_y, thigh_z
 HIDDEN_SIZE = 64        # size of the LSTM memory (hidden state) at each time step
 NUM_LAYERS = 2          # two stacked LSTMs: the second reads the outputs of the first
 DROPOUT = 0.3           # randomly zero 30 % of the values during training, against overfitting
+# How the 128 memory states of a window become one summary for the classifier:
+#   "last": the memory after the final time step (depends most on the end of the window)
+#   "mean": the average memory over all 128 steps (every part of the window counts equally)
+# "mean" since 26 Dec 2026: in the ablation it cut HAR70+ shuffling -> standing from 71 % to
+# 51 % and raised held-out macro-F1 from 0.718 to 0.743, at no extra cost.
+POOLING = "mean"
 
 # ---- Training ------------------------------------------------------------------
 BATCH_SIZE = 256        # windows per gradient step
@@ -70,14 +76,16 @@ CLASS_WEIGHT_POWER = 0.5
 # The defaults changed after the first ablation, so the older runs spell out every setting
 # they used: their saved results stay reproducible with the same name.
 RUNS = {
-    "lstm": {"CLASS_WEIGHT_POWER": 1.0},                    # first run (full class weights)
-    "lstm_sqrtw": {},                                       # softer class weights = the defaults
-    "lstm_es": {"CLASS_WEIGHT_POWER": 1.0,                  # first run + steadier early stopping
+    "lstm": {"CLASS_WEIGHT_POWER": 1.0, "POOLING": "last"},   # first run (full class weights)
+    "lstm_sqrtw": {"POOLING": "last"},                        # + softer class weights
+    "lstm_es": {"CLASS_WEIGHT_POWER": 1.0, "POOLING": "last", # first run + steadier early stop
                 "EARLY_STOP_METRIC": "loss", "PATIENCE": 8},
+    "lstm_meanpool": {},                                      # + mean pooling = the defaults
+    "lstm_meanpool_fullw": {"CLASS_WEIGHT_POWER": 1.0},       # mean pooling, full class weights
 }
 
 # The run that 03_train_final.py trains on all people and 04_evaluate.py reports in detail.
-MAIN_RUN = "lstm_sqrtw"
+MAIN_RUN = "lstm_meanpool"
 
 
 def use_run(name: str) -> str:

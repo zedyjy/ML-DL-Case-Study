@@ -1,4 +1,6 @@
 run,changes,heldout_f1,har70_f1,age_gap,har70_walking_as_shuffling
-lstm,"{""CLASS_WEIGHT_POWER"": 1.0}",0.682 ± 0.075,0.487 ± 0.045,0.195,54%
-lstm_sqrtw,{},0.718 ± 0.040,0.510 ± 0.059,0.209,32%
-lstm_es,"{""CLASS_WEIGHT_POWER"": 1.0, ""EARLY_STOP_METRIC"": ""loss"", ""PATIENCE"": 8}",0.666 ± 0.070,0.473 ± 0.028,0.193,54%
+lstm,"{""CLASS_WEIGHT_POWER"": 1.0, ""POOLING"": ""last""}",0.682 ± 0.075,0.487 ± 0.045,0.195,54%
+lstm_sqrtw,"{""POOLING"": ""last""}",0.718 ± 0.040,0.510 ± 0.059,0.209,32%
+lstm_es,"{""CLASS_WEIGHT_POWER"": 1.0, ""POOLING"": ""last"", ""EARLY_STOP_METRIC"": ""loss"", ""PATIENCE"": 8}",0.666 ± 0.070,0.473 ± 0.028,0.193,54%
+lstm_meanpool,{},0.743 ± 0.028,0.520 ± 0.049,0.223,33%
+lstm_meanpool_fullw,"{""CLASS_WEIGHT_POWER"": 1.0}",0.752 ± 0.039,0.516 ± 0.041,0.236,51%

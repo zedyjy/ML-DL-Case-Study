@@ -1,0 +1,12 @@
+{
+  "model": "LSTM",
+  "run": "lstm_meanpool",
+  "settings_changed": {},
+  "cv_heldout_macro_f1_mean": 0.7426,
+  "cv_heldout_macro_f1_std": 0.028,
+  "cv_har70_macro_f1_mean": 0.5199,
+  "cv_har70_macro_f1_std": 0.049,
+  "age_gap": 0.2227,
+  "final_har70_macro_f1": 0.5125,
+  "final_har70_accuracy": 0.7224
+}

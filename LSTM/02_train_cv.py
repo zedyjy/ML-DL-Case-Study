@@ -42,7 +42,8 @@ for folder in (cfg.CHECKPOINT_DIR, cfg.PREDICTION_DIR, cfg.HISTORY_DIR, cfg.FIGU
     folder.mkdir(parents=True, exist_ok=True)
 print(f"Run {RUN_NAME!r}: changes {cfg.RUNS[RUN_NAME] or 'none (defaults)'}")
 print(f"Device: {device} | folds {FOLDS} | max {cfg.MAX_EPOCHS} epochs, patience {cfg.PATIENCE}, "
-      f"early stop on val {cfg.EARLY_STOP_METRIC}, class-weight power {cfg.CLASS_WEIGHT_POWER}")
+      f"early stop on val {cfg.EARLY_STOP_METRIC}, class-weight power {cfg.CLASS_WEIGHT_POWER}, "
+      f"pooling {cfg.POOLING}")
 
 
 def fold_paths(fold) -> dict:
@@ -106,7 +107,8 @@ def run_fold(fold: int) -> dict:
                 "best_val_f1": best_f1, "scaler": d["scaler"], "classes": d["classes"],
                 "settings": {k: getattr(cfg, k) for k in ("HIDDEN_SIZE", "NUM_LAYERS", "DROPOUT",
                              "BATCH_SIZE", "LEARNING_RATE", "AUGMENT_ROTATION", "SEED",
-                             "PATIENCE", "EARLY_STOP_METRIC", "CLASS_WEIGHT_POWER")},
+                             "PATIENCE", "EARLY_STOP_METRIC", "CLASS_WEIGHT_POWER",
+                             "POOLING")},
                 "run": RUN_NAME},
                paths["checkpoint"])
     # Truth, prediction and person per window: 04_evaluate.py works from this file alone.

@@ -79,7 +79,7 @@ torch.save({"state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
             "scaler": d["scaler"], "classes": d["classes"], "run": RUN_NAME,
             "settings": {k: getattr(cfg, k) for k in ("HIDDEN_SIZE", "NUM_LAYERS", "DROPOUT",
                          "BATCH_SIZE", "LEARNING_RATE", "AUGMENT_ROTATION", "SEED",
-                         "CLASS_WEIGHT_POWER")}},
+                         "CLASS_WEIGHT_POWER", "POOLING")}},
            cfg.CHECKPOINT_DIR / f"{tag}.pt")
 np.savez(cfg.PREDICTION_DIR / f"{tag}.npz", y_true_har70=d["y_har70"], y_pred_har70=y_pred,
          subject_har70=d["subject_har70"])
