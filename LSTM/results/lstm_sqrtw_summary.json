@@ -1,0 +1,12 @@
+{
+  "model": "LSTM",
+  "run": "lstm_sqrtw",
+  "settings_changed": {},
+  "cv_heldout_macro_f1_mean": 0.7183,
+  "cv_heldout_macro_f1_std": 0.0396,
+  "cv_har70_macro_f1_mean": 0.5097,
+  "cv_har70_macro_f1_std": 0.0586,
+  "age_gap": 0.2085,
+  "final_har70_macro_f1": 0.487,
+  "final_har70_accuracy": 0.679
+}

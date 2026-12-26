@@ -10,9 +10,8 @@ __pycache__/
 # Generated data (rebuild with the scripts in preprocessing/src/)
 processed/
 
-# Trained LSTM weights and results (rebuild with LSTM/06_train_lstm.py)
-LSTM/models/
-LSTM/results/
+# LSTM checkpoints and predictions (rebuild with the scripts in LSTM/)
+LSTM/outputs/
 
 # Zip archives (raw data is committed unzipped)
 *.zip
